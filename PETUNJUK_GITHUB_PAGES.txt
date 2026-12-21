@@ -1,0 +1,19 @@
+QUIZVERSE MULTI-PAGE — PETUNJUK DEPLOY
+
+1. Ekstrak ZIP ini.
+2. Buka repository GitHub Quizverse yang sudah dipakai untuk GitHub Pages.
+3. Backup/download versi repository lama terlebih dahulu.
+4. Upload isi folder ini ke ROOT repository (index.html harus berada langsung di root).
+5. Commit perubahan, lalu tunggu GitHub Pages selesai deploy.
+6. Buka URL utama. Pusat Belajar akan memakai halaman terpisah di /learning/.
+
+STRUKTUR:
+- index.html                 halaman utama Quizverse
+- learning/index.html        daftar kelas/semester/mata pelajaran
+- learning/subject.html      daftar bab mata pelajaran
+- learning/chapter.html      daftar submateri dalam bab
+- learning/reader.html       halaman baca materi
+
+Navigasi ant halaman menggunakan URL biasa sehingga tombol Back Android/browser kembali ke halaman sebelumnya. Data tetap memakai localStorage pada origin GitHub Pages yang sama; jangan mengganti domain/protokol saat menguji data lokal.
+
+CATATAN: Ini tahap pertama pemisahan Learning Center. Halaman lain masih berada di aplikasi utama. Fitur yang membutuhkan backend/akun online tetap belum menjadi multiplayer sungguhan.
