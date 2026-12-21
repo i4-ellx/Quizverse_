@@ -5646,8 +5646,8 @@ function renderCurriculum() {
   if (!availableSubjects.length) {
     subjectContainer.innerHTML = `
       <div class="action-card">
-        <h3>Mata pelajaran tidak ditemukan</h3>
-        <p>Coba kata pencarian atau kelas lain.</p>
+        <h3>Pelajaran tidak dapat ditemukan</h3>
+        <p>Bila diperlukan, silakan lapor ke IG=i4_ellx.</p>
       </div>
     `;
     return;
@@ -19808,7 +19808,7 @@ function renderCurriculum() {
   const levelText = Number(grade) <= 9 ? "SMP" : "SMA";
   qvText("curriculumSubjectTitle", `Mata Pelajaran ${levelText} — Kelas ${grade}`);
   if (!subjects.length) {
-    container.innerHTML = `<div class="action-card"><h3>Materi belum ditemukan</h3><p>Coba semester atau kata pencarian lain.</p></div>`;
+    container.innerHTML = `<div class="action-card"><h3>Pelajaran tidak dapat ditemukan</h3><p>Bila diperlukan, silakan lapor ke IG=i4_ellx.</p></div>`;
     return;
   }
   container.innerHTML = subjects.map(item => {
@@ -20425,6 +20425,72 @@ runLocalTeamBattle=function(){const id=qvElement('teamBattleTeam')?.value,team=q
 
 </script>
 
+
+<script>
+/* QUIZVERSE MATERI: SEMESTER FILTER REMOVED
+   All chapters from semesters 1-5 are shown together per grade and subject. */
+(function(){
+  function cleanChapterTitle(value){
+    return String(value || "Materi").replace(/^\s*Semester\s+\d+\s*[—–-]\s*/i,"").replace(/^\s*Bab\s+\d+\s*[—–-]\s*/i,"").trim();
+  }
+  function allSubjectChapters(grade, subject){
+    return QV_SMP_CURRICULUM
+      .filter(ch => String(ch.grade)===String(grade) && ch.subject===subject)
+      .sort((a,b)=>Number(a.semester||1)-Number(b.semester||1));
+  }
+  window.renderCurriculum=function(){
+    const grade=String(document.getElementById("materialLevel")?.value || "7");
+    const search=(document.getElementById("curriculumSearch")?.value || "").trim().toLowerCase();
+    if(typeof showCurriculumView==="function") showCurriculumView("curriculumHome");
+    const container=document.getElementById("curriculumSubjects");
+    if(!container) return;
+    const subjects=qvV1GetGradeSubjects(grade).filter(item=>{
+      const chapters=allSubjectChapters(grade,item.name);
+      return chapters.length && (!search || item.name.toLowerCase().includes(search) || chapters.some(ch=>(ch.chapter+" "+ch.description+" "+(ch.lessons||[]).map(l=>l.title).join(" ")).toLowerCase().includes(search)));
+    });
+    const levelText=Number(grade)<=9?"SMP":"SMA";
+    qvText("curriculumSubjectTitle",`Mata Pelajaran ${levelText} — Kelas ${grade}`);
+    if(!subjects.length){container.innerHTML='<div class="action-card"><h3>Pelajaran tidak dapat ditemukan</h3><p>Bila diperlukan, silakan lapor ke IG=i4_ellx.</p></div>';return;}
+    container.innerHTML=subjects.map(item=>{
+      const chapters=allSubjectChapters(grade,item.name);
+      const lessons=chapters.reduce((n,ch)=>n+(ch.lessons||[]).length,0);
+      const done=chapters.reduce((n,ch)=>n+(ch.lessons||[]).filter(l=>QV_COMPLETED_CURRICULUM.includes(l.id)).length,0);
+      return `<div class="action-card" style="margin-bottom:12px"><h2>${item.icon||"📘"}</h2><h3>${item.name}</h3><p>${chapters.length} bab • ${lessons} subbab • ${done} selesai</p><button class="action-btn" onclick="openCurriculumSubject('${String(item.name).replace(/\\/g,"\\\\").replace(/'/g,"\\'")}')">Jelajahi Mata Pelajaran →</button></div>`;
+    }).join("");
+  };
+  window.openCurriculumSubject=function(subject){
+    QV_CURRENT_SUBJECT=subject;
+    const grade=String(document.getElementById("materialLevel")?.value || new URLSearchParams(location.search).get("grade") || "7");
+    const chapters=allSubjectChapters(grade,subject);
+    qvText("curriculumSubjectTitle",`${subject} • Kelas ${grade}`);
+    const list=document.getElementById("curriculumChapterList");
+    if(!list) return;
+    list.innerHTML=chapters.map((ch,index)=>{
+      const completed=(ch.lessons||[]).filter(l=>QV_COMPLETED_CURRICULUM.includes(l.id)).length;
+      const title=cleanChapterTitle(ch.chapter);
+      const description=String(ch.description||"").replace(/semester\s+\d+/gi,"").replace(/\s{2,}/g," ").trim();
+      return `<div class="action-card" style="margin-bottom:12px"><small>BAB ${index+1}</small><h3>Bab ${index+1} — ${title}</h3><p>${description}</p><p>${completed}/${(ch.lessons||[]).length} subbab selesai</p><button class="action-btn" onclick="openCurriculumChapter('${ch.id}')">Buka Bab →</button></div>`;
+    }).join("") || '<div class="action-card"><h3>Pelajaran tidak dapat ditemukan</h3><p>Bila diperlukan, silakan lapor ke IG=i4_ellx.</p></div>';
+    if(typeof showCurriculumView==="function") showCurriculumView("curriculumChapters");
+    window.scrollTo({top:0,behavior:"smooth"});
+  };
+  const oldOpenLesson=window.openCurriculumLesson;
+  if(oldOpenLesson){
+    window.openCurriculumLesson=function(id){
+      oldOpenLesson(id);
+      if(typeof QV_CURRENT_CHAPTER!=="undefined" && QV_CURRENT_CHAPTER) qvText("readerLessonInfo",`${QV_CURRENT_CHAPTER.subject} • Kelas ${QV_CURRENT_CHAPTER.grade}`);
+    };
+  }
+  // Semester remains an internal curriculum attribute for organizing source data,
+  // but its selector is removed from the Learning Center interface.
+  const semesterSelect=document.getElementById("materialSemester");
+  if(semesterSelect){
+    const label=document.querySelector('label[for="materialSemester"]');
+    if(label) label.remove();
+    semesterSelect.remove();
+  }
+})();
+</script>
 
 <script>
 /* QUIZVERSE MULTI-PAGE LEARNING ROUTER

@@ -17,3 +17,5 @@ STRUKTUR:
 Navigasi ant halaman menggunakan URL biasa sehingga tombol Back Android/browser kembali ke halaman sebelumnya. Data tetap memakai localStorage pada origin GitHub Pages yang sama; jangan mengganti domain/protokol saat menguji data lokal.
 
 CATATAN: Ini tahap pertama pemisahan Learning Center. Halaman lain masih berada di aplikasi utama. Fitur yang membutuhkan backend/akun online tetap belum menjadi multiplayer sungguhan.
+
+PEMBARUAN MATERI: Filter semester pada Pusat Belajar telah dihilangkan. Pilih kelas dan mata pelajaran untuk melihat seluruh bab dari semester 1–5 sekaligus. Penomoran bab ditampilkan berurutan; semester tetap tersimpan sebagai metadata internal dan tidak menjadi pilihan navigasi.
