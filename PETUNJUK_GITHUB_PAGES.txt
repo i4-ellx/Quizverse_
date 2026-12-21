@@ -1,21 +1,28 @@
-QUIZVERSE MULTI-PAGE — PETUNJUK DEPLOY
+QUIZVERSE — COMPLETE QUESTION BANK 2.0 + MULTI-PAGE LEARNING
 
-1. Ekstrak ZIP ini.
-2. Buka repository GitHub Quizverse yang sudah dipakai untuk GitHub Pages.
-3. Backup/download versi repository lama terlebih dahulu.
-4. Upload isi folder ini ke ROOT repository (index.html harus berada langsung di root).
-5. Commit perubahan, lalu tunggu GitHub Pages selesai deploy.
-6. Buka URL utama. Pusat Belajar akan memakai halaman terpisah di /learning/.
+ISI PAKET
+- index.html: halaman utama Quizverse.
+- learning/index.html: daftar mata pelajaran.
+- learning/subject.html: daftar bab per mata pelajaran.
+- learning/chapter.html: daftar subbab dalam bab.
+- learning/reader.html: halaman baca satu subbab.
 
-STRUKTUR:
-- index.html                 halaman utama Quizverse
-- learning/index.html        daftar kelas/semester/mata pelajaran
-- learning/subject.html      daftar bab mata pelajaran
-- learning/chapter.html      daftar submateri dalam bab
-- learning/reader.html       halaman baca materi
+CARA MEMASANG DI GITHUB PAGES
+1. Unduh dan ekstrak ZIP ini.
+2. Buat cadangan repositori GitHub Quizverse yang sekarang.
+3. Unggah ISI folder hasil ekstrak ke root repositori (index.html harus berada langsung di root).
+4. Commit perubahan dan tunggu GitHub Pages selesai deploy.
+5. Buka URL utama Quizverse. Pilih Materi untuk masuk ke halaman belajar terpisah.
 
-Navigasi ant halaman menggunakan URL biasa sehingga tombol Back Android/browser kembali ke halaman sebelumnya. Data tetap memakai localStorage pada origin GitHub Pages yang sama; jangan mengganti domain/protokol saat menguji data lokal.
+BANK SOAL
+- 8.100 soal terstruktur: 6 kelas (7–12), 30 kombinasi kelas-mapel, 90 soal per kombinasi.
+- Setiap kombinasi memiliki 30 Mudah, 30 Sedang, dan 30 Sulit.
+- Soal menyimpan kelas, jenjang, mapel, topik, tingkat kesulitan, opsi, jawaban, dan pembahasan.
+- Soal kustom lama tetap dipertahankan.
 
-CATATAN: Ini tahap pertama pemisahan Learning Center. Halaman lain masih berada di aplikasi utama. Fitur yang membutuhkan backend/akun online tetap belum menjadi multiplayer sungguhan.
+CATATAN KUALITAS
+Bank 8.100 ini merupakan bank latihan terstruktur berbasis topik kurikulum dan penalaran. Sebagian butir menggunakan pola pemahaman/penerapan/analisis umum, sehingga sebaiknya ditinjau guru/mapel sebelum dipakai sebagai ujian resmi. Bank ini bukan pengganti buku teks atau kisi-kisi resmi.
 
-PEMBARUAN MATERI: Filter semester pada Pusat Belajar telah dihilangkan. Pilih kelas dan mata pelajaran untuk melihat seluruh bab dari semester 1–5 sekaligus. Penomoran bab ditampilkan berurutan; semester tetap tersimpan sebagai metadata internal dan tidak menjadi pilihan navigasi.
+NAVIGASI
+Halaman materi, mapel, bab, dan pembaca subbab adalah file HTML terpisah. Tombol kembali di halaman pembaca membawa pengguna ke bab/mapel sebelumnya; tombol Back Android/browser juga mengikuti riwayat halaman.
+Data lokal menggunakan localStorage pada origin GitHub Pages yang sama. Jangan mengganti domain/path hosting jika ingin mempertahankan data lokal di browser yang sama.

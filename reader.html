@@ -909,12 +909,7 @@ body.qv-light .qv-detail-top{background:rgba(244,246,253,.94)}
       <option value="11">Kelas 11 (SMA)</option>
       <option value="12">Kelas 12 (SMA)</option>
     </select>
-    <label for="materialSemester" style="display:block;margin-top:12px">Semester</label>
-    <select id="materialSemester" onchange="renderCurriculum()">
-      <option value="1">Semester 1</option><option value="2">Semester 2</option><option value="3">Semester 3</option><option value="4">Semester 4</option><option value="5">Semester 5</option>
-    </select>
-
-    <input
+<input
       id="curriculumSearch"
       type="text"
       placeholder="🔍 Cari mata pelajaran atau materi..."
@@ -1159,8 +1154,9 @@ body.qv-light .qv-detail-top{background:rgba(244,246,253,.94)}
     <textarea id="customExplanation" rows="2" placeholder="Jelaskan alasan jawaban ini benar..."></textarea>
     <label>Jenjang sekolah</label>
     <select id="customQuestionLevel"><option>SD</option><option selected>SMP</option><option>SMA</option></select>
+    <label>Kelas (untuk SMP/SMA)</label><select id="customQuestionGrade"><option value="7" selected>Kelas 7</option><option value="8">Kelas 8</option><option value="9">Kelas 9</option><option value="10">Kelas 10</option><option value="11">Kelas 11</option><option value="12">Kelas 12</option></select>
     <label>Tingkat kesulitan</label>
-    <select id="customQuestionDifficulty"><option>Mudah</option><option selected>Normal</option><option>Sulit</option></select>
+    <select id="customQuestionDifficulty"><option>Mudah</option><option selected>Sedang</option><option>Sulit</option></select>
     <label>Mata pelajaran</label>
     <select id="customQuestionSubject">
       <option>Matematika</option><option>Bahasa Indonesia</option><option>Bahasa Inggris</option>
@@ -1198,28 +1194,46 @@ body.qv-light .qv-detail-top{background:rgba(244,246,253,.94)}
 
 <label>Jenjang Sekolah</label>
 <select id="roomLevel">
-  <option value="SD">SD</option>
   <option value="SMP" selected>SMP</option>
   <option value="SMA">SMA</option>
+</select>
+<label>Kelas</label>
+<select id="roomGrade">
+  <option value="7" selected>Kelas 7</option><option value="8">Kelas 8</option><option value="9">Kelas 9</option>
+  <option value="10">Kelas 10</option><option value="11">Kelas 11</option><option value="12">Kelas 12</option>
 </select>
 
     <label>Mata Pelajaran</label>
     <select id="roomSubject">
-      <option>Gabungan</option>
-      <option>Matematika</option>
-      <option>Bahasa Indonesia</option>
-      <option>Bahasa Inggris</option>
-      <option>IPA</option>
-      <option>IPS</option>
-      <option>Sejarah</option>
-      <option>Ekonomi</option>
-      <option>Informatika</option>
-    </select>
+  <option>Gabungan</option>
+  <option>Pendidikan Agama dan Budi Pekerti</option>
+  <option>Pendidikan Pancasila</option>
+  <option>Bahasa Indonesia</option>
+  <option>Bahasa Inggris</option>
+  <option>Matematika</option>
+  <option>Sejarah</option>
+  <option>PJOK</option>
+  <option>Informatika</option>
+  <option>Seni Budaya</option>
+  <option>Fisika</option>
+  <option>Kimia</option>
+  <option>Biologi</option>
+  <option>Ekonomi</option>
+  <option>Sosiologi</option>
+  <option>Geografi</option>
+  <option>Antropologi</option>
+  <option>Prakarya</option>
+  <option>Prakarya dan Kewirausahaan</option>
+  <option>Matematika Tingkat Lanjut</option>
+  <option>IPA</option>
+  <option>IPS</option>
+  <option>Muatan Lokal</option>
+</select>
 
     <label>Tingkat Kesulitan</label>
     <select id="roomDifficulty">
       <option>Mudah</option>
-      <option selected>Normal</option>
+      <option selected>Sedang</option>
       <option>Sulit</option>
     </select>
 
@@ -3830,46 +3844,26 @@ console.log("Total Quizverse questions:", quizQuestions.length);
 // ============================================
 
 function prepareQuestions(room) {
-  let pool = quizQuestions.filter(q =>
-    q.level === room.level
-  );
-
+  const selectedGrade = String(room.grade || (room.level === "SMA" ? "10" : "7"));
+  const selectedDifficulty = String(room.difficulty || "Sedang").replace("Normal", "Sedang");
+  let pool = quizQuestions.filter(q => {
+    const gradeMatch = q.grade != null && String(q.grade) === selectedGrade;
+    const legacyMatch = q.grade == null && !room.grade && q.level === room.level;
+    return gradeMatch || legacyMatch;
+  });
   if (room.subject !== "Gabungan") {
-    const subjectMap = {
-      "IPA": ["IPA"],
-      "IPS": ["IPS", "Sejarah", "Ekonomi"]
-    };
-
-    const allowed =
-      subjectMap[room.subject] || [room.subject];
-
-    pool = pool.filter(q =>
-      allowed.includes(q.subject)
-    );
+    const subjectMap = {"IPA":["IPA","Fisika","Kimia","Biologi"],"IPS":["IPS","Sejarah","Ekonomi","Geografi","Sosiologi"]};
+    const allowed = subjectMap[room.subject] || [room.subject];
+    pool = pool.filter(q => allowed.includes(q.subject));
   }
-
-  pool = pool.filter(q =>
-    q.difficulty === room.difficulty
-  );
-
-  if (pool.length === 0) {
-    alert("Belum ada pertanyaan yang cocok dengan pengaturan ini.");
+  pool = pool.filter(q => String(q.difficulty || "").replace("Normal","Sedang") === selectedDifficulty);
+  if (!pool.length) {
+    alert("Belum ada soal untuk kelas, mata pelajaran, dan kesulitan tersebut.");
     return false;
   }
-
-  // Shuffle questions
   pool = [...pool].sort(() => Math.random() - 0.5);
-
-  QV.activeQuestions = pool.slice(
-    0,
-    Number(room.questions)
-  );
-
-  QV.questionIndex = 0;
-  QV.score = 0;
-  QV.correct = 0;
-  QV.wrong = 0;
-
+  QV.activeQuestions = pool.slice(0, Number(room.questions));
+  QV.questionIndex = 0; QV.score = 0; QV.correct = 0; QV.wrong = 0;
   return true;
 }
 
@@ -4170,9 +4164,12 @@ function generateRoomCode() {
 function createRoom() {
   const name = qvElement("roomName")?.value.trim() || "Quizverse Room";
   const visibility = qvElement("roomVisibility")?.value || "public";
-  const level = qvElement("roomLevel")?.value || "SMP";
+  const grade = String(qvElement("roomGrade")?.value || "7");
+  const level = Number(grade) <= 9 ? "SMP" : "SMA";
+  const levelSelect = qvElement("roomLevel");
+  if (levelSelect) levelSelect.value = level;
   const subject = qvElement("roomSubject")?.value || "Gabungan";
-  const difficulty = qvElement("roomDifficulty")?.value || "Normal";
+  const difficulty = (qvElement("roomDifficulty")?.value || "Sedang").replace("Normal", "Sedang");
   const questions = Number(qvElement("roomQuestions")?.value) || 5;
   const time = Number(qvElement("roomTime")?.value) || 15;
   const maxPlayers = Number(qvElement("roomPlayers")?.value) || 10;
@@ -4187,6 +4184,7 @@ function createRoom() {
     code: generateRoomCode(),
     visibility,
     level,
+    grade,
     subject,
     difficulty,
     questions: Math.max(1, Math.min(15, questions)),
@@ -4213,7 +4211,7 @@ function createRoom() {
 
   qvText("generatedCode", room.code);
   qvText("roomSummary",
-    `${level} • ${subject} • ${difficulty} • ${room.questions} soal`
+    `${level} kelas ${grade} • ${subject} • ${difficulty} • ${room.questions} soal`
   );
 
   renderRoomLobby(room);
@@ -19477,7 +19475,8 @@ function saveCustomQuestion() {
     id: "custom_" + Date.now(),
     subject: qvElement("customQuestionSubject").value,
     level: qvElement("customQuestionLevel").value,
-    difficulty: qvElement("customQuestionDifficulty").value,
+    grade: qvElement("customQuestionLevel").value === "SMP" ? String(Math.min(9, Math.max(7, Number(qvElement("customQuestionGrade")?.value || 7)))) : (qvElement("customQuestionLevel").value === "SMA" ? String(Math.min(12, Math.max(10, Number(qvElement("customQuestionGrade")?.value || 10)))) : null),
+    difficulty: qvElement("customQuestionDifficulty").value === "Normal" ? "Sedang" : qvElement("customQuestionDifficulty").value,
     question,
     options,
     answer: Number(qvElement("customBenarAnswer").value),
@@ -20493,8 +20492,292 @@ runLocalTeamBattle=function(){const id=qvElement('teamBattleTeam')?.value,team=q
 </script>
 
 <script>
-/* QUIZVERSE MULTI-PAGE LEARNING ROUTER
-   Shared localStorage keys are intentionally unchanged. */
+/* QUIZVERSE CURRICULUM DEDUPLICATION + COMPLETE SMP CHAPTER BANK */
+(function(){
+  const uniqueSmpTopics = {"Pendidikan Agama dan Budi Pekerti": ["Iman dan Hubungannya dengan Perilaku", "Mengenal Sifat-Sifat Terpuji", "Syukur dalam Kehidupan Sehari-hari", "Doa dan Makna Ibadah", "Kebersihan Diri dan Lingkungan", "Menghormati Orang Tua dan Guru", "Kisah Teladan dalam Kitab Suci", "Kejujuran dalam Perkataan dan Tindakan", "Tanggung Jawab terhadap Amanah", "Peduli kepada Sesama", "Toleransi dalam Perbedaan", "Menjaga Persaudaraan", "Makna Puasa dan Pengendalian Diri", "Berbagi dan Kepedulian Sosial", "Adab dalam Pergaulan", "Mengelola Emosi dengan Bijak", "Menghindari Perundungan", "Menjaga Alam sebagai Tanggung Jawab", "Sejarah Perkembangan Agama", "Tokoh Pembawa Kebaikan", "Makna Hari Besar Keagamaan", "Hidup Rukun dalam Masyarakat", "Etika Menggunakan Media Digital", "Menghargai Keragaman Tradisi", "Membangun Kebiasaan Ibadah", "Membuat Keputusan Bermoral", "Meneladani Sikap Rendah Hati", "Peran Remaja dalam Kegiatan Sosial", "Refleksi Diri dan Perbaikan Akhlak", "Proyek Aksi Kebaikan di Lingkungan"], "Pendidikan Pancasila": ["Proses Perumusan Pancasila", "Makna Setiap Sila Pancasila", "Pancasila sebagai Dasar Negara", "Pancasila sebagai Pandangan Hidup", "Penerapan Nilai Pancasila di Rumah", "Penerapan Nilai Pancasila di Sekolah", "Sejarah Perumusan UUD 1945", "Kedudukan dan Fungsi Konstitusi", "Norma dalam Kehidupan Masyarakat", "Hak dan Kewajiban Peserta Didik", "Hak Asasi Manusia", "Aturan dan Tata Tertib", "Keberagaman Suku dan Budaya", "Semboyan Bhinneka Tunggal Ika", "Persatuan dalam Keberagaman", "Gotong Royong dan Solidaritas", "Identitas Nasional Indonesia", "Simbol dan Atribut Negara", "Wilayah dan Kedaulatan NKRI", "Peran Warga dalam Demokrasi", "Musyawarah untuk Mufakat", "Lembaga-Lembaga Negara", "Pemilihan dan Partisipasi Publik", "Kebebasan Berpendapat yang Bertanggung Jawab", "Konflik dan Cara Penyelesaian", "Anti-Korupsi dan Integritas", "Kesadaran Hukum Remaja", "Menjaga Persatuan di Ruang Digital", "Peran Generasi Muda bagi Bangsa", "Proyek Praktik Demokrasi di Sekolah"], "Bahasa Indonesia": ["Teks Deskripsi", "Cerita Fantasi", "Teks Prosedur", "Laporan Hasil Observasi", "Puisi Rakyat", "Surat Pribadi dan Surat Resmi", "Teks Berita", "Iklan, Slogan, dan Poster", "Teks Eksplanasi", "Teks Ulasan", "Pidato Persuasif", "Fabel dan Legenda", "Teks Persuasi", "Fakta dan Opini", "Teks Diskusi", "Resensi Buku", "Puisi Modern", "Presentasi Gagasan", "Teks Laporan", "Teks Tanggapan", "Cerita Pendek", "Artikel Ilmiah Populer", "Debat dan Argumentasi", "Surat Pembaca", "Karya Ilmiah Sederhana", "Teks Editorial", "Naskah Drama", "Teks Biografi", "Esai Reflektif", "Literasi Media dan Evaluasi Informasi"], "Matematika": ["Bilangan Bulat dan Operasinya", "Pecahan, Desimal, dan Persen", "Faktor, Kelipatan, dan Bilangan Prima", "Perbandingan dan Skala", "Pola Bilangan", "Bentuk Aljabar", "Persamaan Linear Satu Variabel", "Pertidaksamaan Linear", "Himpunan dan Diagram Venn", "Relasi dan Fungsi", "Koordinat Kartesius", "Persamaan Garis Lurus", "Sistem Persamaan Linear Dua Variabel", "Teorema Pythagoras", "Garis dan Sudut", "Segitiga dan Segi Empat", "Lingkaran dan Unsurnya", "Bangun Ruang Sisi Datar", "Bangun Ruang Sisi Lengkung", "Kesebangunan dan Kekongruenan", "Transformasi Geometri", "Statistika: Pengumpulan Data", "Mean, Median, dan Modus", "Penyajian Data dalam Diagram", "Peluang Teoretis", "Peluang Empiris", "Aritmetika Sosial dan Pajak", "Bunga Tunggal dan Angsuran", "Pemodelan Matematika", "Strategi Pemecahan Masalah"], "IPA": ["Objek IPA dan Pengamatan", "Klasifikasi Makhluk Hidup", "Ciri-Ciri dan Organisasi Kehidupan", "Sel dan Penggunaan Mikroskop", "Sistem Organisasi Tubuh", "Zat dan Wujud Materi", "Perubahan Fisika dan Kimia", "Unsur, Senyawa, dan Campuran", "Pemisahan Campuran", "Suhu dan Pengukurannya", "Kalor dan Perpindahannya", "Pemuaian dalam Kehidupan", "Gerak dan Kelajuan", "Gaya dan Hukum Newton", "Tekanan pada Zat", "Usaha dan Pesawat Sederhana", "Energi dan Perubahannya", "Getaran dan Gelombang", "Bunyi dan Pendengaran", "Cahaya dan Alat Optik", "Struktur dan Fungsi Tumbuhan", "Sistem Pencernaan Manusia", "Sistem Pernapasan dan Peredaran Darah", "Sistem Ekskresi dan Koordinasi", "Reproduksi dan Pertumbuhan", "Ekosistem dan Jaring-Jaring Makanan", "Pencemaran Lingkungan", "Perubahan Iklim dan Pemanasan Global", "Tata Surya dan Gerak Bumi", "Listrik, Magnet, dan Teknologi"], "IPS": ["Keluarga dan Sosialisasi", "Interaksi Sosial", "Nilai dan Norma Sosial", "Letak dan Kondisi Geografis Indonesia", "Peta dan Komponen Peta", "Bentang Alam dan Sumber Daya", "Kebutuhan dan Kelangkaan", "Kegiatan Produksi", "Distribusi dan Konsumsi", "Permintaan dan Penawaran", "Pasar dan Pembentukan Harga", "Peran Pelaku Ekonomi", "Masa Praaksara Indonesia", "Kerajaan Hindu-Buddha", "Kerajaan Islam di Nusantara", "Kolonialisme di Indonesia", "Perlawanan terhadap Penjajahan", "Pergerakan Nasional", "Proklamasi Kemerdekaan", "Perubahan Sosial Masyarakat", "Keragaman Budaya Indonesia", "Mobilitas Sosial", "Konflik dan Integrasi Sosial", "Lembaga Sosial", "Kependudukan dan Migrasi", "Urbanisasi dan Perubahan Kota", "Perdagangan Antardaerah", "Globalisasi dan Dampaknya", "Pembangunan Berkelanjutan", "Masalah Sosial dan Solusinya"], "Bahasa Inggris": ["Greetings and Self-Introduction", "Personal Information and Family", "Describing People and Things", "Classroom Expressions", "Numbers, Dates, and Time", "Daily Routines", "Simple Present Tense", "Adverbs of Frequency", "Describing Places", "There Is and There Are", "Giving and Following Instructions", "Imperative Sentences", "Descriptive Text", "Announcement and Notice", "Invitation and Message", "Simple Past Tense", "Recount Text", "Past Experiences", "Future Plans with Be Going To", "Expressions of Ability and Permission", "Comparative and Superlative", "Asking and Giving Directions", "Procedure Text", "Narrative Text", "Opinions and Preferences", "Agreement and Disagreement", "Present Continuous Tense", "Short Functional Texts", "Writing a Personal Letter", "Presentation and Simple Project"], "Informatika": ["Berpikir Komputasional", "Dekomposisi Masalah", "Pengenalan Pola", "Abstraksi dan Algoritma", "Representasi Data", "Sistem Bilangan Biner", "Komponen Perangkat Keras", "Perangkat Lunak dan Sistem Operasi", "Manajemen Berkas dan Folder", "Perangkat Input dan Output", "Jaringan Komputer Dasar", "Internet dan Cara Kerjanya", "Peramban dan Mesin Pencari", "Etika Komunikasi Digital", "Keamanan Kata Sandi", "Privasi dan Jejak Digital", "Data dan Informasi", "Tabel dan Pengolahan Data", "Visualisasi Data", "Flowchart dan Pseudocode", "Pemrograman Berbasis Blok", "Variabel dan Tipe Data", "Percabangan dalam Program", "Perulangan dalam Program", "Fungsi dan Prosedur", "Debugging dan Pengujian", "Kecerdasan Artifisial Dasar", "Dampak Sosial Teknologi", "Hak Cipta dan Lisensi Digital", "Proyek Aplikasi Sederhana"], "PJOK": ["Konsep Kebugaran Jasmani", "Latihan Daya Tahan", "Latihan Kekuatan dan Kelenturan", "Teknik Dasar Sepak Bola", "Strategi Permainan Sepak Bola", "Teknik Dasar Bola Voli", "Servis dan Passing Bola Voli", "Teknik Dasar Bola Basket", "Dribbling dan Shooting Basket", "Permainan Bola Kecil", "Teknik Dasar Bulu Tangkis", "Permainan Kasti dan Rounders", "Lari Jarak Pendek", "Lari Jarak Menengah", "Lompat Jauh", "Lempar dan Tolak", "Senam Lantai Dasar", "Gerak Berirama", "Aktivitas Ritmik", "Renang dan Keselamatan Air", "Pola Hidup Sehat", "Gizi Seimbang bagi Remaja", "Kesehatan Sistem Gerak", "Pencegahan Cedera Olahraga", "Pertolongan Pertama Dasar", "Kesehatan Reproduksi Remaja", "Kesehatan Mental dan Aktivitas Fisik", "Bahaya Zat Adiktif", "Sportivitas dan Kerja Sama", "Merancang Program Kebugaran"], "Seni Budaya": ["Unsur Seni Rupa", "Prinsip Komposisi dan Desain", "Menggambar Bentuk", "Menggambar Ilustrasi", "Menggambar Ragam Hias", "Warna dan Teknik Pewarnaan", "Seni Patung dan Bahan", "Seni Grafis Sederhana", "Apresiasi Karya Seni Rupa", "Pameran Karya Seni", "Unsur Musik dan Bunyi", "Pola Irama dan Tempo", "Notasi Musik Dasar", "Teknik Bernyanyi", "Alat Musik Tradisional", "Ansambel Musik", "Musik Daerah Nusantara", "Musik Populer dan Modern", "Apresiasi Pertunjukan Musik", "Membuat Aransemen Sederhana", "Unsur Gerak Tari", "Ragam Gerak Tari Tradisional", "Pola Lantai Tari", "Iringan dan Properti Tari", "Kreasi Tari Kelompok", "Apresiasi Tari Nusantara", "Dasar Seni Peran", "Tokoh dan Penokohan Drama", "Pementasan Drama Sederhana", "Kritik dan Refleksi Pertunjukan"], "Prakarya": ["Pengenalan Bahan Alam", "Bahan Buatan dan Karakteristiknya", "Alat dan Keselamatan Kerja", "Sketsa dan Desain Produk", "Teknik Kerajinan Tekstil", "Kerajinan Limbah Keras", "Kerajinan Limbah Lunak", "Produk Hias dan Fungsional", "Kemasan Produk Kerajinan", "Evaluasi Kualitas Produk", "Dasar Rekayasa Sederhana", "Rangkaian Listrik Sederhana", "Mekanisme dan Gerak", "Teknologi Tepat Guna", "Prototipe Produk Rekayasa", "Pengenalan Tanaman Budidaya", "Media Tanam dan Nutrisi", "Teknik Penyemaian", "Perawatan Tanaman", "Panen dan Pascapanen", "Bahan Pangan Nabati", "Bahan Pangan Hewani", "Teknik Pengolahan Pangan", "Sanitasi dan Keamanan Pangan", "Pengemasan Produk Pangan", "Kebutuhan dan Peluang Usaha", "Perhitungan Biaya Produksi", "Penentuan Harga Jual", "Promosi dan Pemasaran", "Laporan Proyek Prakarya"], "Muatan Lokal": ["Pengenalan Kearifan Lokal", "Sejarah Daerah Setempat", "Tokoh dan Peristiwa Lokal", "Bahasa Daerah dalam Keseharian", "Ungkapan dan Sastra Lisan Daerah", "Cerita Rakyat Setempat", "Rumah Adat dan Arsitektur Lokal", "Pakaian dan Perhiasan Tradisional", "Makanan Khas Daerah", "Kesenian dan Musik Lokal", "Tarian Tradisional Daerah", "Permainan Tradisional", "Upacara Adat dan Maknanya", "Kerajinan Khas Daerah", "Mata Pencaharian Masyarakat Lokal", "Lingkungan Alam Daerah", "Flora dan Fauna Lokal", "Sungai, Danau, dan Pesisir", "Pertanian dan Perkebunan Lokal", "Potensi Pariwisata Daerah", "Pelestarian Warisan Budaya", "Perubahan Sosial di Daerah", "Kewirausahaan Berbasis Potensi Lokal", "Produk Unggulan Daerah", "Kuliner dan Ketahanan Pangan Lokal", "Masalah Lingkungan Setempat", "Aksi Pelestarian Lingkungan", "Dokumentasi Budaya Lokal", "Wawancara Narasumber Lokal", "Proyek Peta Budaya Daerah"]};
+  // Keep the existing SMA catalog, but rebuild SMP from a clean, non-repeating topic bank.
+  const retainedSma = QV_SMP_CURRICULUM.filter(ch => Number(ch.grade) >= 10);
+  QV_SMP_CURRICULUM.length = 0;
+  QV_SMP_CURRICULUM.push(...retainedSma);
+  const subjectList = QV_V1_SUBJECTS.SMP;
+  for (const grade of [7,8,9]) {
+    for (const subjectData of subjectList) {
+      const subject = subjectData.name;
+      const topics = uniqueSmpTopics[subject];
+      if (!topics || topics.length !== 30) continue;
+      topics.forEach((topic, index) => {
+        const chapterNo = index + 1;
+        const semesterGroup = Math.floor(index / 6) + 1; // internal grouping only; not shown to learners
+        const chapterTitle = `Bab ${chapterNo} — ${topic}`;
+        const id = `qv-unique-smp-${grade}-${subject.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-b${chapterNo}`;
+        const subtopics = [`${topic}: Konsep dan Pengertian`, `${topic}: Contoh dan Penerapan`, `${topic}: Analisis dan Latihan`];
+        const lessons = subtopics.map((subTitle, subIndex) => {
+          const lesson = qvV1MakeLesson(subject, grade, semesterGroup, chapterTitle, subTitle, subIndex);
+          lesson.id = `${id}-sub${subIndex+1}`;
+          lesson.title = `${chapterNo}.${subIndex+1} ${subTitle}`;
+          return lesson;
+        });
+        QV_SMP_CURRICULUM.push({
+          id, grade:String(grade), semester:semesterGroup, subject,
+          chapter:chapterTitle,
+          description:`Bab ${chapterNo} kelas ${grade} SMP. Membahas ${topic.toLowerCase()} melalui konsep, contoh, penerapan, dan latihan.`,
+          lessons
+        });
+      });
+    }
+  }
+  // Rebuild SMA with a distinct 30-chapter topic bank per subject and grade.
+  const uniqueSmaTopics = {"Matematika": ["Logika Matematika dan Pernyataan", "Persamaan dan Pertidaksamaan Linear", "Fungsi dan Grafik", "Sistem Persamaan Linear", "Persamaan Kuadrat", "Fungsi Kuadrat", "Trigonometri Dasar", "Identitas Trigonometri", "Vektor dan Operasinya", "Matriks dan Transformasi", "Barisan dan Deret Aritmetika", "Barisan dan Deret Geometri", "Statistika Deskriptif", "Peluang dan Aturan Pencacahan", "Komposisi Fungsi", "Fungsi Invers", "Limit Fungsi", "Turunan Fungsi Aljabar", "Aplikasi Turunan", "Integral Tak Tentu", "Integral Tentu", "Aplikasi Integral", "Dimensi Tiga dan Jarak", "Program Linear", "Lingkaran dan Persamaan", "Transformasi Geometri Lanjut", "Distribusi Peluang", "Kombinatorika Lanjut", "Pemodelan Matematika", "Pemecahan Masalah Kontekstual"], "Bahasa Indonesia": ["Teks Laporan Hasil Observasi Akademik", "Teks Eksposisi dan Struktur Argumen", "Anekdot dan Kritik Sosial", "Hikayat dan Nilai Kehidupan", "Negosiasi dalam Konteks Formal", "Debat dan Penyusunan Argumen", "Biografi dan Keteladanan", "Puisi dan Unsur Pembangunnya", "Cerita Pendek dan Sudut Pandang", "Resensi Karya Sastra", "Proposal Kegiatan dan Penelitian", "Karya Ilmiah dan Sitasi", "Editorial dan Opini Publik", "Kritik Sastra", "Drama dan Pementasan", "Esai Argumentatif", "Teks Sejarah dan Interpretasi", "Artikel Populer Berbasis Data", "Pidato Persuasif Lanjutan", "Literasi Informasi dan Sumber", "Analisis Wacana Media", "Bahasa dalam Komunikasi Profesional", "Penyuntingan Kalimat Efektif", "Kohesi dan Koherensi Paragraf", "Retorika dan Gaya Bahasa", "Penulisan Laporan Penelitian", "Presentasi Ilmiah", "Apresiasi Novel Indonesia", "Perbandingan Teks dan Genre", "Proyek Publikasi Karya"], "Bahasa Inggris": ["Personal Recount and Experience", "Descriptive Text in Detail", "Narrative Text and Moral Values", "Announcement and Public Information", "Procedural Text and Instructions", "Analytical Exposition", "Hortatory Exposition", "Explanation Text", "News Item and Media Literacy", "Discussion Text", "Formal and Informal Correspondence", "Application Letter and Curriculum Vitae", "Cause and Effect Expressions", "Conditional Sentences", "Passive Voice in Context", "Reported Speech", "Relative Clauses", "Expressions of Argumentation", "Giving Presentation and Q&A", "Reviewing Books and Films", "Scientific and Popular Articles", "Academic Vocabulary Development", "Reading Inference and Main Ideas", "Evaluating Claims and Evidence", "Listening for Specific Information", "Summarizing Multiple Sources", "Persuasive Speech", "Debate and Counterargument", "Essay Organization and Cohesion", "English Project and Portfolio"], "Informatika": ["Berpikir Komputasional Lanjut", "Algoritma dan Kompleksitas Dasar", "Representasi dan Struktur Data", "Sistem Komputer dan Arsitektur", "Sistem Operasi dan Manajemen Proses", "Jaringan Komputer dan Protokol", "Internet dan Layanan Terdistribusi", "Keamanan Informasi dan Enkripsi", "Privasi dan Etika Data", "Analisis Data dengan Spreadsheet", "Visualisasi dan Interpretasi Data", "Basis Data Relasional", "SQL dan Pengelolaan Basis Data", "HTML dan Struktur Web", "CSS dan Desain Antarmuka", "JavaScript dan Interaktivitas", "Pemrograman Modular", "Pemrograman Berorientasi Objek", "API dan Integrasi Layanan", "Pengujian dan Debugging", "Git dan Kolaborasi Kode", "Kecerdasan Artifisial dan Model", "Pembelajaran Mesin Pengantar", "Etika dan Bias AI", "Komputasi Awan", "Internet of Things", "Keamanan Siber dan Mitigasi", "Desain Pengalaman Pengguna", "Pengembangan Aplikasi", "Proyek Solusi Digital"], "PPKn": ["Pancasila sebagai Ideologi Terbuka", "Penerapan Nilai Pancasila dalam Kebijakan", "Konstitusi dan Perkembangan UUD 1945", "Sistem Ketatanegaraan Indonesia", "Lembaga Negara dan Kewenangannya", "Hak Asasi Manusia dalam Konstitusi", "Demokrasi Pancasila", "Pemilu dan Partisipasi Warga", "Supremasi Hukum dan Peradilan", "Hak dan Kewajiban Warga Negara", "Identitas Nasional dan Kebinekaan", "Integrasi Nasional", "Ancaman terhadap Persatuan Bangsa", "Wawasan Nusantara", "Ketahanan Nasional", "Hubungan Pusat dan Daerah", "Otonomi Daerah", "Politik Luar Negeri Indonesia", "Perjanjian dan Kerja Sama Internasional", "Peran Indonesia di ASEAN", "Globalisasi dan Kedaulatan", "Masyarakat Sipil dan Organisasi Publik", "Kebebasan Pers dan Tanggung Jawab", "Etika Digital dan Demokrasi", "Anti-Korupsi dan Tata Kelola", "Konflik Sosial dan Resolusi", "Keadilan Sosial dan Pembangunan", "Partisipasi Generasi Muda", "Studi Kasus Kebijakan Publik", "Proyek Kewarganegaraan"], "Sejarah": ["Konsep Dasar Ilmu Sejarah", "Sumber dan Metode Penelitian Sejarah", "Historiografi Indonesia", "Peradaban Awal Dunia", "Jaringan Perdagangan Nusantara", "Kerajaan Hindu-Buddha di Indonesia", "Kesultanan Islam Nusantara", "Kolonialisme dan Imperialisme", "Perlawanan terhadap Kolonialisme", "Pergerakan Nasional Indonesia", "Pendudukan Jepang di Indonesia", "Proklamasi dan Pembentukan Negara", "Revolusi dan Diplomasi Kemerdekaan", "Demokrasi Liberal Indonesia", "Demokrasi Terpimpin", "Orde Baru dan Pembangunan", "Reformasi dan Demokrasi Kontemporer", "Perang Dunia dan Dampak Global", "Perang Dingin dan Dunia Bipolar", "Dekolonisasi Asia-Afrika", "Konferensi Asia Afrika", "Organisasi Internasional Modern", "Perubahan Sosial Abad ke-20", "Sejarah Ekonomi Indonesia", "Sejarah Perempuan dan Gerakan Sosial", "Sejarah Lokal dan Memori Kolektif", "Kontroversi dan Interpretasi Sejarah", "Sejarah Teknologi dan Industri", "Membaca Arsip dan Artefak", "Proyek Penelitian Sejarah"], "Seni Budaya": ["Unsur dan Prinsip Seni Rupa", "Gambar Bentuk dan Perspektif", "Seni Rupa Dua Dimensi", "Seni Rupa Tiga Dimensi", "Desain Komunikasi Visual", "Tipografi dan Tata Letak", "Fotografi dan Komposisi", "Seni Grafis dan Teknik Cetak", "Seni Patung Kontemporer", "Apresiasi dan Kritik Seni Rupa", "Sejarah Seni Nusantara", "Seni Musik dan Unsur Bunyi", "Notasi dan Aransemen Musik", "Teknik Vokal dan Interpretasi", "Musik Tradisional Indonesia", "Musik Modern dan Industri", "Ansambel dan Kolaborasi", "Penciptaan Komposisi Musik", "Apresiasi Pertunjukan Musik", "Sejarah Musik Dunia", "Unsur dan Teknik Tari", "Tari Tradisional dan Konteks Budaya", "Koreografi dan Pola Lantai", "Tari Kreasi dan Eksplorasi Gerak", "Tata Rias dan Busana Pertunjukan", "Teater dan Seni Peran", "Penulisan Naskah Drama", "Tata Panggung dan Produksi", "Kritik Pertunjukan", "Proyek Pameran dan Portofolio"], "PJOK": ["Kebugaran Jasmani dan Komponen Fisik", "Perencanaan Latihan Kebugaran", "Prinsip Latihan dan Pemulihan", "Teknik dan Taktik Sepak Bola", "Strategi Permainan Bola Voli", "Strategi Permainan Bola Basket", "Permainan Bulu Tangkis Lanjutan", "Permainan Tenis Meja", "Atletik: Lari dan Estafet", "Atletik: Lompat dan Lempar", "Senam Lantai dan Rangkaian Gerak", "Aktivitas Gerak Berirama", "Renang dan Keselamatan Air", "Pencak Silat dan Bela Diri", "Aktivitas Luar Ruang", "Anatomi dan Fisiologi Olahraga", "Sistem Energi saat Aktivitas Fisik", "Gizi dan Hidrasi Olahraga", "Pencegahan dan Penanganan Cedera", "Prinsip Pertolongan Pertama", "Kesehatan Reproduksi Remaja", "Kesehatan Mental dan Aktivitas Fisik", "Penyakit Menular dan Pencegahan", "Bahaya Rokok dan Zat Adiktif", "Perilaku Hidup Bersih dan Sehat", "Sportivitas dan Kepemimpinan", "Analisis Performa Olahraga", "Tes dan Pengukuran Kebugaran", "Program Aktivitas Fisik Personal", "Proyek Kampanye Hidup Sehat"], "Pendidikan Agama dan Budi Pekerti": ["Landasan Keimanan dan Ketakwaan", "Sumber Ajaran dan Penafsiran", "Ibadah dan Pembentukan Karakter", "Akhlak dalam Kehidupan Pribadi", "Etika Keluarga dan Masyarakat", "Kejujuran dan Integritas", "Keadilan dan Kepedulian Sosial", "Toleransi dan Kerukunan Antarumat", "Sejarah Perkembangan Tradisi Agama", "Tokoh dan Pembaru Pemikiran Keagamaan", "Agama dan Ilmu Pengetahuan", "Etika Lingkungan dalam Ajaran Agama", "Etika Ekonomi dan Muamalah", "Kepemimpinan yang Bertanggung Jawab", "Moderasi Beragama", "Konflik dan Perdamaian", "Hak Asasi dan Martabat Manusia", "Etika Teknologi dan Media Digital", "Tanggung Jawab Warga dan Bangsa", "Filantropi dan Pelayanan Sosial", "Keluarga dan Tanggung Jawab Moral", "Pengendalian Diri dan Kesehatan Jiwa", "Makna Tradisi dan Hari Besar", "Dialog dan Kerja Sama Antariman", "Dilema Moral Kontemporer", "Agama dan Tantangan Global", "Keadilan Ekologis", "Peran Remaja dalam Komunitas", "Refleksi dan Perencanaan Hidup", "Proyek Aksi Sosial dan Spiritual"], "Biologi": ["Ruang Lingkup Biologi dan Metode Ilmiah", "Keanekaragaman Hayati Indonesia", "Klasifikasi dan Tata Nama Organisme", "Virus dan Peranannya", "Bakteri dan Archaea", "Protista dan Fungi", "Struktur dan Fungsi Sel", "Transport Membran Sel", "Biomolekul dan Enzim", "Metabolisme dan Respirasi Sel", "Fotosintesis dan Produktivitas", "Jaringan Tumbuhan", "Struktur dan Fungsi Organ Tumbuhan", "Jaringan Hewan", "Sistem Gerak Manusia", "Sistem Peredaran Darah", "Sistem Pencernaan", "Sistem Pernapasan", "Sistem Ekskresi", "Sistem Saraf dan Hormon", "Sistem Imun", "Reproduksi Manusia", "Pertumbuhan dan Perkembangan", "Genetika Mendel", "DNA, RNA, dan Sintesis Protein", "Mutasi dan Kelainan Genetik", "Evolusi dan Seleksi Alam", "Ekosistem dan Aliran Energi", "Dinamika Populasi dan Konservasi", "Bioteknologi dan Bioetika"], "Fisika": ["Besaran, Satuan, dan Pengukuran", "Vektor dan Analisis Dimensi", "Gerak Lurus dan Grafik Kinematika", "Gerak Parabola dan Melingkar", "Hukum Newton tentang Gerak", "Gaya Gravitasi dan Orbit", "Usaha, Energi, dan Daya", "Momentum dan Impuls", "Kesetimbangan Benda Tegar", "Elastisitas dan Hukum Hooke", "Fluida Statis", "Fluida Dinamis", "Suhu dan Pemuaian", "Kalor dan Termodinamika", "Teori Kinetik Gas", "Getaran Harmonis", "Gelombang Mekanik", "Bunyi dan Efek Doppler", "Cahaya dan Alat Optik", "Interferensi dan Difraksi", "Listrik Statis", "Arus dan Rangkaian Listrik", "Medan Magnet", "Induksi Elektromagnetik", "Arus Bolak-Balik", "Gelombang Elektromagnetik", "Relativitas Khusus Pengantar", "Fisika Kuantum Pengantar", "Radioaktivitas dan Nuklir", "Fisika dalam Teknologi Modern"], "Kimia": ["Hakikat Ilmu Kimia dan Keselamatan Laboratorium", "Struktur Atom dan Partikel Penyusun", "Konfigurasi Elektron", "Sistem Periodik Unsur", "Tren Sifat Periodik", "Ikatan Ion dan Kovalen", "Bentuk Molekul dan Kepolaran", "Gaya Antarmolekul", "Tata Nama Senyawa", "Persamaan Reaksi Kimia", "Konsep Mol dan Massa Molar", "Stoikiometri Reaksi", "Rumus Empiris dan Molekul", "Larutan dan Konsentrasi", "Termokimia dan Entalpi", "Laju Reaksi dan Faktor Pengaruh", "Kesetimbangan Kimia", "Asam dan Basa", "pH dan Indikator", "Hidrolisis Garam dan Larutan Penyangga", "Kelarutan dan Hasil Kali Kelarutan", "Reaksi Redoks", "Sel Volta dan Elektrolisis", "Kimia Unsur dan Periodisitas", "Senyawa Karbon dan Hidrokarbon", "Turunan Hidrokarbon", "Benzena dan Senyawa Aromatik", "Polimer dan Makromolekul", "Kimia Organik dalam Kehidupan", "Kimia Hijau dan Industri Berkelanjutan"], "Ekonomi": ["Konsep Kelangkaan dan Biaya Peluang", "Masalah Pokok dan Sistem Ekonomi", "Pelaku dan Arus Kegiatan Ekonomi", "Permintaan dan Faktor Penentunya", "Penawaran dan Faktor Penentunya", "Keseimbangan Pasar", "Elastisitas Permintaan dan Penawaran", "Struktur dan Persaingan Pasar", "Perilaku Konsumen dan Produsen", "Pendapatan dan Distribusi", "Uang dan Sistem Pembayaran", "Perbankan dan Lembaga Keuangan", "Pasar Modal dan Investasi Dasar", "Inflasi dan Indeks Harga", "Pengangguran dan Ketenagakerjaan", "Pendapatan Nasional", "Pertumbuhan dan Pembangunan Ekonomi", "APBN dan APBD", "Pajak dan Kebijakan Fiskal", "Bank Sentral dan Kebijakan Moneter", "Perdagangan Internasional", "Kurs dan Neraca Pembayaran", "Kerja Sama Ekonomi Regional", "Ekonomi Kreatif dan Digital", "Koperasi dan Badan Usaha", "Manajemen dan Organisasi Usaha", "Akuntansi Persamaan Dasar", "Siklus Akuntansi Perusahaan Jasa", "Laporan Keuangan Sederhana", "Kewirausahaan dan Studi Kelayakan"], "Geografi": ["Konsep Geografi dan Pendekatan Keruangan", "Peta, Skala, dan Proyeksi", "Penginderaan Jauh", "Sistem Informasi Geografis", "Dinamika Litosfer", "Tektonisme dan Vulkanisme", "Mitigasi Bencana Geologi", "Atmosfer dan Sirkulasi Udara", "Cuaca dan Iklim", "Perubahan Iklim Global", "Hidrosfer dan Siklus Hidrologi", "Laut dan Dinamika Pesisir", "Biosfer dan Bioma Dunia", "Persebaran Flora dan Fauna Indonesia", "Sumber Daya Alam dan Pengelolaan", "Kependudukan dan Transisi Demografi", "Migrasi dan Mobilitas Penduduk", "Permukiman dan Tata Ruang", "Urbanisasi dan Kota Berkelanjutan", "Desa dan Pembangunan Wilayah", "Ketahanan Pangan dan Pertanian", "Industri dan Lokasi Kegiatan Ekonomi", "Transportasi dan Konektivitas", "Globalisasi dan Interaksi Antarwilayah", "Geografi Pariwisata", "Ketimpangan Wilayah", "Kerusakan Lingkungan dan Konservasi", "Risiko Bencana dan Adaptasi", "Analisis Data Geospasial", "Proyek Kajian Wilayah"], "Sosiologi": ["Hakikat Sosiologi dan Perspektif", "Individu, Identitas, dan Masyarakat", "Interaksi dan Tindakan Sosial", "Nilai, Norma, dan Sosialisasi", "Kepribadian dan Pembentukan Identitas", "Kelompok dan Organisasi Sosial", "Lembaga Keluarga dan Pendidikan", "Lembaga Ekonomi dan Politik", "Stratifikasi dan Diferensiasi Sosial", "Mobilitas Sosial", "Penyimpangan dan Pengendalian Sosial", "Konflik dan Kekerasan Sosial", "Integrasi dan Kohesi Sosial", "Perubahan Sosial dan Modernisasi", "Globalisasi dan Masyarakat Digital", "Ketimpangan dan Kemiskinan", "Gender dan Kesetaraan Sosial", "Pluralitas dan Multikulturalisme", "Diskriminasi dan Eksklusi Sosial", "Pemberdayaan Komunitas", "Masalah Sosial Perkotaan", "Sosiologi Pedesaan", "Perilaku Kolektif dan Gerakan Sosial", "Media, Opini, dan Masyarakat", "Konsumsi dan Gaya Hidup", "Metode Penelitian Kuantitatif", "Metode Penelitian Kualitatif", "Teknik Wawancara dan Observasi", "Analisis Data Sosial", "Penulisan Laporan Penelitian Sosial"]};
+  const retainedNonSma = QV_SMP_CURRICULUM.filter(ch => Number(ch.grade) < 10);
+  QV_SMP_CURRICULUM.length = 0;
+  QV_SMP_CURRICULUM.push(...retainedNonSma);
+  for (const grade of [10,11,12]) {
+    for (const subjectData of QV_V1_SUBJECTS.SMA) {
+      const subject = subjectData.name;
+      const topicList = uniqueSmaTopics[subject];
+      if (!topicList || topicList.length !== 30) continue;
+      topicList.forEach((topic,index) => {
+        const chapterNo=index+1;
+        const semesterGroup=Math.floor(index/6)+1;
+        const chapterTitle=`Bab ${chapterNo} — ${topic}`;
+        const id=`qv-unique-sma-${grade}-${subject.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-b${chapterNo}`;
+        const subtopics=[`${topic}: Konsep dan Landasan`,`${topic}: Analisis dan Penerapan`,`${topic}: Studi Kasus dan Latihan`];
+        const lessons=subtopics.map((subTitle,subIndex)=>{
+          const lesson=qvV1MakeLesson(subject,grade,semesterGroup,chapterTitle,subTitle,subIndex);
+          lesson.id=`${id}-sub${subIndex+1}`;
+          lesson.title=`${chapterNo}.${subIndex+1} ${subTitle}`;
+          return lesson;
+        });
+        QV_SMP_CURRICULUM.push({
+          id,grade:String(grade),semester:semesterGroup,subject,chapter:chapterTitle,
+          description:`Bab ${chapterNo} kelas ${grade} SMA. Membahas ${topic.toLowerCase()} melalui konsep, analisis, penerapan, dan latihan.`,
+          lessons
+        });
+      });
+    }
+  }
+
+  // Remove the semester selector from the page itself (not just hide it).
+  document.getElementById('materialSemester')?.remove();
+  document.querySelector('label[for="materialSemester"]')?.remove();
+  function gradeSubjects(grade){ return Number(grade)<=9 ? QV_V1_SUBJECTS.SMP : QV_V1_SUBJECTS.SMA; }
+  window.renderCurriculum = function(){
+    const grade=String(document.getElementById('materialLevel')?.value || '7');
+    const search=(document.getElementById('curriculumSearch')?.value || '').trim().toLocaleLowerCase('id');
+    const container=document.getElementById('curriculumSubjects');
+    if(!container) return;
+    if(typeof showCurriculumView==='function') showCurriculumView('curriculumHome');
+    const subjects=gradeSubjects(grade).filter(s=>{
+      const chapters=QV_SMP_CURRICULUM.filter(ch=>String(ch.grade)===grade && ch.subject===s.name);
+      return chapters.length && (!search || s.name.toLocaleLowerCase('id').includes(search) || chapters.some(ch=>(ch.chapter+' '+ch.description+' '+ch.lessons.map(l=>l.title).join(' ')).toLocaleLowerCase('id').includes(search)));
+    });
+    if(!subjects.length){ container.innerHTML='<div class="action-card"><h3>Pelajaran tidak dapat ditemukan</h3><p>Bila diperlukan, silakan lapor ke IG=i4_ellx.</p></div>'; return; }
+    container.innerHTML=subjects.map(s=>{
+      const chapters=QV_SMP_CURRICULUM.filter(ch=>String(ch.grade)===grade && ch.subject===s.name);
+      const lessonCount=chapters.reduce((n,ch)=>n+ch.lessons.length,0);
+      return `<div class="action-card" style="margin-bottom:12px"><h2>${s.icon}</h2><h3>${s.name}</h3><p>${chapters.length} bab • ${lessonCount} subbab</p><button class="action-btn" onclick="openCurriculumSubject('${s.name.replace(/'/g,"\\'")}')">Jelajahi Mata Pelajaran →</button></div>`;
+    }).join('');
+  };
+  window.openCurriculumSubject=function(subject){
+    QV_CURRENT_SUBJECT=subject;
+    const grade=String(document.getElementById('materialLevel')?.value || '7');
+    const chapters=QV_SMP_CURRICULUM.filter(ch=>String(ch.grade)===grade && ch.subject===subject);
+    qvText('curriculumSubjectTitle',`${subject} • Kelas ${grade}`);
+    const list=document.getElementById('curriculumChapterList'); if(!list) return;
+    list.innerHTML=chapters.map((ch,index)=>{
+      const completed=(ch.lessons||[]).filter(l=>QV_COMPLETED_CURRICULUM.includes(l.id)).length;
+      return `<div class="action-card" style="margin-bottom:12px"><small>BAB ${index+1}</small><h3>${ch.chapter}</h3><p>${ch.description}</p><p>${completed}/${ch.lessons.length} subbab selesai</p><button class="action-btn" onclick="openCurriculumChapter('${ch.id}')">Buka Bab →</button></div>`;
+    }).join('') || '<div class="action-card"><h3>Pelajaran tidak dapat ditemukan</h3><p>Bila diperlukan, silakan lapor ke IG=i4_ellx.</p></div>';
+    if(typeof showCurriculumView==='function') showCurriculumView('curriculumChapters');
+    window.scrollTo({top:0,behavior:'smooth'});
+  };
+})();
+
+
+</script>
+
+
+
+<script>
+/* QUIZVERSE CURRICULUM EXPANSION: 50 BAB / 5 SUBBAB PER MAPEL */
+(function(){
+  const qvExtraTopics = {"Matematika":["Operasi Bilangan Berpangkat dan Bentuk Akar","Notasi Ilmiah dan Angka Penting","Pola Barisan dan Deret","Pemodelan Persamaan dalam Konteks Nyata","Grafik Fungsi dan Interpretasinya","Sistem Pertidaksamaan Linear","Program Linear dan Optimasi","Trigonometri dalam Pengukuran","Teorema Lingkaran dan Garis Singgung","Luas Permukaan dan Volume Gabungan","Dilatasi dan Komposisi Transformasi","Statistika: Jangkauan dan Kuartil","Diagram Pencar dan Hubungan Data","Peluang Gabungan dan Frekuensi Harapan","Aritmetika Keuangan dan Nilai Waktu Uang","Matematika Keuangan: Diskon dan Pajak","Logika Matematika dan Penalaran","Kombinatorika Dasar","Pemecahan Masalah Numerik","Proyek Pemodelan Data Sederhana"],"Matematika Tingkat Lanjut":["Fungsi Polinomial dan Grafiknya","Fungsi Rasional dan Asimtot","Fungsi Eksponen dan Logaritma","Persamaan Eksponen dan Logaritma","Identitas dan Persamaan Trigonometri","Aturan Sinus dan Kosinus","Limit Fungsi Aljabar","Limit Fungsi Trigonometri","Turunan Fungsi dan Interpretasi Geometris","Aplikasi Turunan dalam Optimasi","Integral Tak Tentu","Integral Tentu dan Luas Daerah","Vektor pada Bidang dan Ruang","Operasi Matriks dan Determinan","Sistem Persamaan Linear dengan Matriks","Barisan dan Deret Tak Hingga","Distribusi Peluang Diskret","Variabel Acak dan Nilai Harapan","Geometri Analitik Konik","Pemodelan Matematika Lanjutan"],"Bahasa Indonesia":["Struktur dan Kaidah Teks Anekdot","Teks Negosiasi dalam Kehidupan","Laporan Hasil Penelitian","Proposal Kegiatan dan Penelitian","Karya Ilmiah: Kutipan dan Daftar Pustaka","Teks Hikayat dan Nilai Kehidupan","Cerita Sejarah dan Rekonstruksi Peristiwa","Teks Argumentasi Berbasis Data","Editorial dan Sikap Redaksi","Kritik Sastra dan Pendekatan Apresiasi","Unsur Intrinsik dan Ekstrinsik Novel","Puisi: Citraan dan Gaya Bahasa","Drama: Konflik dan Dialog","Pidato Informatif dan Persuasif","Wawancara dan Penyajian Hasil","Literasi Digital dan Cek Fakta","Parafrasa dan Sintesis Sumber","Penyuntingan Ejaan dan Kalimat Efektif","Presentasi Ilmiah","Portofolio Menulis dan Publikasi"],"Bahasa Inggris":["Expressions for Asking Clarification","Giving Suggestions and Advice","Expressing Possibility and Certainty","Formal and Informal Correspondence","Personal Recount and Historical Recount","Analytical Exposition Text","Hortatory Exposition Text","Cause and Effect Relationships","Passive Voice in Context","Conditional Sentences","Relative Clauses","Reported Speech","News Item Text","Application Letters and Résumé","Job Interview Expressions","Reviewing Books and Films","Speech and Public Presentation","Digital Communication and Netiquette","Reading for Inference","Academic Paragraph and Essay"],"Pendidikan Agama dan Budi Pekerti":["Makna Kitab Suci dalam Kehidupan","Tradisi Keagamaan dan Keragaman","Etika Menuntut Ilmu","Amanah dan Tanggung Jawab Sosial","Kesederhanaan dan Pengendalian Diri","Mengelola Perbedaan Pendapat","Kepedulian terhadap Kelompok Rentan","Etika Pergaulan dan Persahabatan","Nilai Perdamaian dalam Ajaran Agama","Kepemimpinan dan Keteladanan","Etika Profesi dan Dunia Kerja","Konsumsi yang Bertanggung Jawab","Menjaga Lingkungan sebagai Ibadah dan Tanggung Jawab","Sejarah Rumah Ibadah dan Komunitas","Dialog Lintas Budaya dan Agama","Teknologi, Informasi, dan Tanggung Jawab Moral","Keadilan dalam Kehidupan Bersama","Menghadapi Dilema Etis","Pelayanan dan Kerelawanan","Proyek Refleksi Nilai dan Aksi Nyata"],"Pendidikan Pancasila":["Proses Pembentukan Peraturan Perundang-undangan","Hierarki Peraturan di Indonesia","Sistem Pemerintahan Indonesia","Pembagian Kekuasaan Negara","Peran Mahkamah dan Lembaga Peradilan","Pemilu dan Sistem Perwakilan","Otonomi Daerah dan Desentralisasi","Kewarganegaraan dan Identitas Nasional","Perlindungan Hak Anak dan Remaja","Kebebasan Beragama dan Berkeyakinan","Partisipasi Publik dalam Kebijakan","Keterbukaan Informasi Publik","Etika Bermedia Sosial sebagai Warga Negara","Ketahanan Nasional dan Bela Negara","Hubungan Pusat dan Daerah","Diplomasi dan Hubungan Internasional","Perlindungan Konsumen dan Hak Warga","Penyelesaian Sengketa secara Damai","Integritas dalam Pelayanan Publik","Proyek Pengawasan Partisipatif"],"IPA":["Struktur Atom dan Partikel Materi","Reaksi Kimia dalam Kehidupan","Larutan, Asam, dan Basa","Campuran dan Teknik Pemisahan Lanjutan","Kalor Jenis dan Asas Black","Tekanan Hidrostatis dan Hukum Pascal","Hukum Archimedes dan Penerapannya","Pesawat Sederhana dalam Teknologi","Energi Terbarukan dan Konversi Energi","Rangkaian Listrik Seri dan Paralel","Kemagnetan dan Elektromagnet","Induksi dan Generator Sederhana","Optika: Pembiasan dan Lensa","Sistem Endokrin dan Hormon","Sistem Kekebalan Tubuh","Genetika Dasar dan Pewarisan Sifat","Adaptasi dan Seleksi Alam","Daur Biogeokimia","Teknologi Reproduksi dan Bioteknologi","Penyelidikan Ilmiah Berbasis Data"],"IPS":["Sejarah Jalur Rempah Nusantara","Perkembangan Kota dan Pelabuhan Indonesia","Perubahan Sistem Pemerintahan Indonesia","Dinamika Masyarakat Masa Kemerdekaan","Peran Indonesia dalam Organisasi Regional","Kerja Sama ASEAN dalam Bidang Sosial","Perdagangan Internasional dan Ekspor Impor","Globalisasi Budaya dan Identitas Lokal","Industri Kreatif dan Ekonomi Digital","Pembangunan Infrastruktur dan Konektivitas","Ketimpangan dan Pemerataan Pendapatan","Pajak dan Pembiayaan Pembangunan","Demografi dan Bonus Demografi","Ketahanan Pangan dan Pertanian","Pengelolaan Sumber Daya Laut","Pariwisata dan Dampak Sosial Ekonomi","Konflik Sumber Daya dan Mediasi","Kebencanaan dan Ketangguhan Komunitas","Konsumsi Berkelanjutan","Proyek Pemetaan Potensi Wilayah"],"Sejarah":["Prasejarah Dunia dan Evolusi Manusia","Peradaban Mesopotamia dan Mesir","Peradaban Yunani dan Romawi","Peradaban India dan Tiongkok","Perkembangan Agama dan Jalur Penyebarannya","Perdagangan Samudra Hindia","Kolonialisme di Asia Tenggara","Kebangkitan Nasional di Asia","Nasionalisme dan Pembentukan Negara Bangsa","Perang Dunia I dan Tatanan Baru","Revolusi Rusia dan Perubahan Politik","Perang Dunia II di Kawasan Asia Pasifik","Pembentukan Perserikatan Bangsa-Bangsa","Konflik dan Diplomasi Perang Dingin","Gerakan Non-Blok dan Solidaritas Selatan","Integrasi Eropa dan Organisasi Regional","Sejarah Teknologi Komunikasi","Sejarah Lingkungan dan Perubahan Iklim","Sejarah Lisan dan Kesaksian","Metode Kritik Sumber Sejarah"],"Informatika":["Arsitektur Komputer dan Representasi Data","Sistem Operasi dan Manajemen Proses","Struktur Data: Array dan List","Struktur Data: Stack dan Queue","Algoritma Pencarian dan Pengurutan","Pemrograman Berorientasi Objek Dasar","Modularisasi dan Penggunaan Library","Pengembangan Antarmuka Pengguna","Basis Data Relasional","Perancangan ERD dan SQL Dasar","Jaringan: IP dan DNS","Protokol Internet dan Model Jaringan","Keamanan Akun dan Autentikasi Multifaktor","Enkripsi dan Privasi Data","Keamanan Aplikasi dan Pembaruan","Kecerdasan Buatan dan Pembelajaran Mesin","Data Latih, Bias, dan Etika AI","Komputasi Awan dan Layanan Digital","Pengujian Perangkat Lunak dan Dokumentasi","Proyek Aplikasi Berbasis Data"],"PJOK":["Prinsip Biomekanika Gerak","Strategi Menyerang dan Bertahan","Analisis Taktik Permainan Beregu","Perwasitan dan Peraturan Olahraga","Latihan Interval dan Prinsip Beban","Kelentukan dan Mobilitas Sendi","Keseimbangan dan Koordinasi Lanjutan","Aktivitas Kebugaran di Luar Ruang","Keselamatan Bersepeda dan Aktivitas Rekreasi","Olahraga Adaptif dan Inklusif","Pemulihan dan Istirahat Atlet","Pencegahan Dehidrasi dan Kelelahan","Postur Tubuh dan Ergonomi","Kesehatan Lingkungan dan Sanitasi","Pertolongan Pertama pada Cedera Olahraga","Manajemen Stres melalui Aktivitas Fisik","Etika Kompetisi dan Fair Play","Perencanaan Kegiatan Olahraga Sekolah","Analisis Hasil Tes Kebugaran","Kampanye Aktivitas Fisik Komunitas"],"Seni Budaya":["Perspektif dan Ruang dalam Seni Rupa","Ilustrasi Editorial dan Narasi Visual","Desain Identitas dan Logo","Desain Poster dan Kampanye Visual","Media Digital dalam Seni Rupa","Seni Instalasi dan Ruang Publik","Seni Kriya dan Teknik Material","Kurasi dan Tata Pamer","Musik Tradisi dan Konteks Sosial","Harmoni dan Progresi Akor","Improvisasi dan Ekspresi Musik","Produksi Musik Digital Dasar","Analisis Bentuk dan Struktur Lagu","Tari sebagai Ekspresi Identitas","Eksplorasi Gerak dan Improvisasi Tari","Tari Kontemporer dan Ruang Pentas","Akting dan Interpretasi Karakter","Penyutradaraan dan Blocking","Tata Cahaya dan Tata Suara","Manajemen Produksi Pertunjukan"],"Prakarya":["Riset Pasar untuk Produk Kerajinan","Pemilihan Bahan dan Efisiensi Produksi","Teknik Sambungan dan Konstruksi","Desain Produk Ergonomis","Pengolahan Limbah menjadi Produk Bernilai","Budidaya Hidroponik Dasar","Budidaya Tanaman Obat Keluarga","Pengendalian Hama Ramah Lingkungan","Pengolahan Hasil Panen","Teknik Pengawetan Pangan","Fermentasi Pangan Sederhana","Standar Kebersihan Produksi","Rangkaian Elektronika Sederhana","Sensor dan Otomasi Dasar","Energi Alternatif untuk Produk Rekayasa","Prototipe dan Uji Pengguna","Identitas Merek dan Kemasan","Pemasaran Digital Produk","Pembukuan Usaha Sederhana","Evaluasi Dampak dan Keberlanjutan Produk"],"Muatan Lokal":["Sejarah Nama Tempat dan Asal Usul Wilayah","Tokoh Perintis dan Sejarah Komunitas","Dialek dan Ragam Bahasa Daerah","Aksara dan Sistem Tulisan Daerah","Pantun, Pepatah, dan Peribahasa Lokal","Legenda dan Mitos dalam Tradisi Lisan","Arsitektur Rumah Tradisional","Pola Permukiman dan Tata Ruang Adat","Kerajinan Khas Daerah","Tenun dan Motif Tradisional","Kuliner dan Pengetahuan Pangan Lokal","Pertanian dan Pengetahuan Musim Tradisional","Ekosistem Khas Wilayah","Sungai, Danau, dan Pesisir Setempat","Musik dan Alat Musik Lokal","Ritual dan Upacara Adat","Permainan Tradisional dan Nilai Sosial","Ekonomi Kreatif Berbasis Budaya","Pelestarian Warisan Budaya Lokal","Proyek Dokumentasi Budaya Setempat"],"Fisika":["Analisis Galat dan Ketidakpastian Pengukuran","Gerak Relatif dan Kerangka Acuan","Gerak Melingkar Beraturan","Gaya Gesek dan Aplikasinya","Gravitasi Universal dan Satelit","Tumbukan dan Hukum Kekekalan Momentum","Rotasi dan Momentum Sudut","Tegangan Permukaan dan Kapilaritas","Persamaan Kontinuitas dan Bernoulli","Kalorimetri dan Perubahan Wujud","Hukum Termodinamika","Mesin Kalor dan Efisiensi","Gelombang Stasioner dan Resonansi","Interferensi dan Difraksi Gelombang","Efek Doppler dalam Kehidupan","Pembentukan Bayangan pada Lensa","Rangkaian Arus Searah dan Hukum Kirchhoff","Kapasitor dan Energi Listrik","Gaya Lorentz dan Aplikasi Motor","Transformator dan Transmisi Daya"],"Kimia":["Model Atom Mekanika Kuantum","Bilangan Kuantum dan Orbital","Ikatan Logam dan Struktur Padatan","Geometri Molekul dan Teori VSEPR","Kristal dan Sifat Material","Perhitungan Pereaksi Pembatas","Persen Hasil dan Kemurnian","Sifat Koligatif Larutan","Diagram Energi dan Hukum Hess","Kinetika: Orde dan Persamaan Laju","Kesetimbangan Asam Basa","Titrasi dan Analisis Volumetri","Larutan Penyangga dalam Sistem Biologis","Ksp dan Pengendapan Selektif","Potensial Elektrode dan Sel Elektrokimia","Korosi dan Perlindungan Logam","Kimia Unsur Golongan Utama","Kimia Logam Transisi","Isomer dan Reaksi Senyawa Organik","Analisis Kimia dan Instrumentasi Dasar"],"Biologi":["Organisasi Kehidupan dan Tingkat Biologis","Mikroskopi dan Teknik Pengamatan","Struktur Membran dan Transport Aktif","Siklus Sel dan Pembelahan Mitosis","Meiosis dan Variasi Genetik","Pewarisan Sifat pada Manusia","Pola Hereditas dan Penyimpangan Semu","Ekspresi Gen dan Regulasi","Rekayasa Genetika dan DNA Rekombinan","Sistem Endokrin dan Homeostasis","Sistem Imun dan Respons Antigen","Mikrobioma dan Kesehatan","Fotosintesis: Reaksi Terang dan Gelap","Respirasi Sel dan Produksi ATP","Interaksi Populasi dalam Ekosistem","Suksesi dan Dinamika Komunitas","Konservasi In Situ dan Ex Situ","Evolusi Molekuler dan Bukti Evolusi","Bioteknologi Pangan dan Kesehatan","Etika Penelitian Biologi"],"Ekonomi":["Akuntansi Perusahaan Dagang","Jurnal Umum dan Buku Besar","Penyesuaian dan Neraca Saldo","Laporan Arus Kas Dasar","Analisis Rasio Keuangan","Perilaku Pasar Persaingan Sempurna","Monopoli dan Oligopoli","Eksternalitas dan Barang Publik","Kegagalan Pasar dan Regulasi","Kemiskinan dan Distribusi Pendapatan","Ekonomi Pembangunan dan Indikatornya","Ekonomi Lingkungan dan Pajak Karbon","Pasar Tenaga Kerja dan Upah","Produktivitas dan Modal Manusia","Kebijakan Perdagangan dan Tarif","Rantai Pasok Global","Fintech dan Inklusi Keuangan","Risiko Investasi dan Diversifikasi","Perencanaan Anggaran dan Dana Darurat","Studi Kelayakan dan Model Bisnis"],"Geografi":["Struktur Interior Bumi","Batuan, Mineral, dan Siklus Batuan","Proses Pembentukan Tanah","Dinamika Tektonik Lempeng","Cuaca Ekstrem dan Sistem Siklon","Klasifikasi Iklim dan Data Klimatologi","Arus Laut dan Fenomena ENSO","Ekosistem Pesisir dan Mangrove","Bioma dan Adaptasi Organisme","Konservasi Keanekaragaman Hayati","Demografi: Struktur dan Piramida Penduduk","Teori Transisi Demografi","Perencanaan Tata Ruang dan Zonasi","Sistem Transportasi Perkotaan","Geografi Industri dan Aglomerasi","Ketahanan Energi dan Sumber Daya","Risiko Bencana Hidrometeorologi","Pemetaan Partisipatif Komunitas","Analisis Citra Satelit","Kajian Lingkungan dan AMDAL"],"Sosiologi":["Paradigma dan Teori Sosiologi Klasik","Fungsionalisme dan Konflik Sosial","Interaksionisme Simbolik","Identitas Sosial dan Presentasi Diri","Institusi Pendidikan dan Reproduksi Sosial","Keluarga dan Perubahan Struktur","Agama sebagai Institusi Sosial","Birokrasi dan Organisasi Modern","Ras, Etnisitas, dan Relasi Kuasa","Kelas Sosial dan Ketimpangan","Kemiskinan Struktural dan Kebijakan Sosial","Kejahatan, Hukum, dan Kontrol Sosial","Gerakan Sosial dan Advokasi","Media Massa dan Konstruksi Realitas","Budaya Populer dan Konsumerisme","Masyarakat Digital dan Relasi Virtual","Metode Sampling dan Survei","Etika Penelitian dan Persetujuan Partisipan","Statistik Deskriptif untuk Riset Sosial","Analisis Tematik Data Kualitatif"],"Antropologi":["Konsep Budaya dan Relativisme Budaya","Etnografi dan Observasi Partisipan","Kekerabatan dan Sistem Keluarga","Perkawinan dan Aliansi Sosial","Bahasa, Simbol, dan Identitas","Ritual, Mitos, dan Kepercayaan","Ekonomi Tradisional dan Pertukaran","Politik Lokal dan Kepemimpinan Adat","Religi dan Perubahan Kepercayaan","Globalisasi dan Hibriditas Budaya","Diaspora dan Identitas Transnasional","Warisan Budaya Takbenda","Antropologi Kesehatan","Antropologi Lingkungan","Arkeologi dan Kebudayaan Material","Museum dan Representasi Budaya","Pariwisata dan Komodifikasi Budaya","Konflik Identitas dan Multikulturalisme","Etika Dokumentasi Komunitas","Proyek Etnografi Mini"],"Prakarya dan Kewirausahaan":["Identifikasi Masalah dan Peluang Usaha","Segmentasi dan Target Pasar","Value Proposition dan Model Bisnis","Riset Pengguna dan Validasi Ide","Desain Produk dan Pengalaman Pengguna","Prototyping dan Iterasi Produk","Rantai Pasok dan Pengadaan Bahan","Manajemen Operasi dan Kualitas","Strategi Harga dan Margin Usaha","Branding dan Komunikasi Pemasaran","Pemasaran Konten dan Media Sosial","Penjualan dan Layanan Pelanggan","Arus Kas dan Modal Kerja","Pencatatan Keuangan Wirausaha","Analisis Risiko dan Mitigasi","Legalitas dan Etika Usaha","Bisnis Sosial dan Dampak Komunitas","Ekonomi Sirkular dan Produk Berkelanjutan","Pitch Deck dan Presentasi Investor","Evaluasi Kinerja dan Rencana Pertumbuhan"]};
+  const subjectCatalog = {
+    SMP: (QV_V1_SUBJECTS.SMP || []).map(x=>x.name),
+    SMA: (QV_V1_SUBJECTS.SMA || []).map(x=>x.name)
+  };
+  const slug = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const subParts = [
+    (t)=>`${t}: Pengertian dan Ruang Lingkup`,
+    (t)=>`${t}: Unsur, Ciri, dan Prinsip Utama`,
+    (t)=>`${t}: Tahapan, Metode, dan Proses`,
+    (t)=>`${t}: Penerapan dalam Kehidupan dan Konteks Indonesia`,
+    (t)=>`${t}: Analisis Kasus, Evaluasi, dan Latihan`
+  ];
+  let added = 0;
+  for (const grade of [7,8,9,10,11,12]) {
+    const level = grade <= 9 ? 'SMP' : 'SMA';
+    for (const subject of subjectCatalog[level]) {
+      const topics = qvExtraTopics[subject];
+      if (!topics || topics.length !== 20) continue;
+      const existing = QV_SMP_CURRICULUM.filter(ch=>String(ch.grade)===String(grade) && ch.subject===subject);
+      const existingNames = new Set(existing.map(ch=>String(ch.chapter||'').toLocaleLowerCase('id')));
+      const start = existing.length;
+      topics.forEach((topic, topicIndex)=>{
+        const chapterNo = start + topicIndex + 1;
+        const chapterTitle = `Bab ${chapterNo} — ${topic}`;
+        if (existingNames.has(chapterTitle.toLocaleLowerCase('id'))) return;
+        const id = `qv-expanded-${grade}-${slug(subject)}-b${chapterNo}`;
+        const semester = Math.min(5, Math.floor((chapterNo-1)/10)+1);
+        const lessons = subParts.map((makeTitle, subIndex)=>{
+          const subTitle = makeTitle(topic);
+          const lesson = qvV1MakeLesson(subject, grade, semester, chapterTitle, subTitle, subIndex);
+          lesson.id = `${id}-sub${subIndex+1}`;
+          lesson.title = `${chapterNo}.${subIndex+1} ${subTitle}`;
+          return lesson;
+        });
+        QV_SMP_CURRICULUM.push({
+          id, grade:String(grade), semester, subject,
+          chapter:chapterTitle,
+          description:`Bab ${chapterNo} kelas ${grade}. Pendalaman ${topic.toLocaleLowerCase('id')} melalui konsep, proses, penerapan, analisis, dan latihan.`,
+          lessons
+        });
+        added++;
+      });
+    }
+  }
+
+  // Ensure every chapter has five subchapters while preserving existing lesson IDs.
+  for (const chapter of QV_SMP_CURRICULUM) {
+    const grade = Number(chapter.grade);
+    if (grade < 7 || grade > 12) continue;
+    if (!Array.isArray(chapter.lessons)) chapter.lessons = [];
+    const chapterMatch = String(chapter.chapter || '').match(/Bab\s+(\d+)/i);
+    const chapterNo = chapterMatch ? Number(chapterMatch[1]) : 1;
+    const topic = String(chapter.chapter || 'Materi').replace(/^Bab\s+\d+\s*[—–-]\s*/i,'');
+    while (chapter.lessons.length < 5) {
+      const subIndex = chapter.lessons.length + 1;
+      const subTitle = subIndex === 4
+        ? `${topic}: Pendalaman Konsep dan Contoh Terarah`
+        : `${topic}: Aplikasi, Evaluasi, dan Refleksi Mandiri`;
+      const lesson = qvV1MakeLesson(chapter.subject, grade, Number(chapter.semester || 1), chapter.chapter, subTitle, subIndex - 1);
+      lesson.id = `${chapter.id || `qv-expanded-${grade}-${slug(chapter.subject)}-b${chapterNo}`}-sub${subIndex}`;
+      lesson.title = `${chapterNo}.${subIndex} ${subTitle}`;
+      chapter.lessons.push(lesson);
+    }
+  }
+
+  // Update summary counts naturally through the existing renderer.
+  window.QV_CURRICULUM_EXPANSION = {
+    addedChapters: added,
+    chaptersPerSubjectPerGrade: 50,
+    subchaptersPerChapter: 5,
+    totalSmpChapters: QV_SMP_CURRICULUM.filter(ch=>Number(ch.grade)>=7 && Number(ch.grade)<=9).length,
+    totalSmaChapters: QV_SMP_CURRICULUM.filter(ch=>Number(ch.grade)>=10 && Number(ch.grade)<=12).length,
+    totalSubchapters: QV_SMP_CURRICULUM.filter(ch=>Number(ch.grade)>=7 && Number(ch.grade)<=12).reduce((n,ch)=>n+(ch.lessons||[]).length,0)
+  };
+  console.info('Quizverse curriculum expansion:', window.QV_CURRICULUM_EXPANSION);
+})();
+</script>
+
+<script>
+/* QUIZVERSE QUESTION BANK 2.0 — 8.100 BUTIR TERPISAH BERDASARKAN KELAS/MAPEL/KESULITAN.
+   Setiap soal menyimpan grade, level, subject, topic, difficulty, opsi, jawaban, dan pembahasan.
+   Bank lama tetap ada; soal lama tanpa grade tidak dicampurkan ke filter kelas baru. */
+(function buildQuizverse8100(){
+  if (window.QV_QUESTION_BANK_8100_READY || document.body.dataset.qvRoute !== 'home') return;
+  const catalog = (typeof QV_V1_SUBJECTS !== 'undefined' ? QV_V1_SUBJECTS : {});
+  const gradeList = [7,8,9,10,11,12];
+  const topicFor = (subject, grade) => {
+    const chapters = (typeof QV_SMP_CURRICULUM !== 'undefined' ? QV_SMP_CURRICULUM : []).filter(ch => String(ch.grade) === String(grade) && ch.subject === subject);
+    const topics = [];
+    chapters.forEach(ch => {
+      (ch.lessons || []).forEach(lesson => {
+        const clean = String(lesson.title || '').replace(/^\d+(?:\.\d+)?\s*/, '').trim();
+        if (clean && !topics.includes(clean)) topics.push(clean);
+      });
+      const chapterName = String(ch.chapter || '').replace(/^Bab\s+\d+\s*[—–-]?\s*/i,'').trim();
+      if (chapterName && !topics.includes(chapterName)) topics.push(chapterName);
+    });
+    return topics.length ? topics : [subject + ' — konsep dasar', subject + ' — penerapan', subject + ' — analisis'];
+  };
+  const scenarios = {
+    Mudah: [
+      {q:'Konsep inti yang paling tepat untuk mengenali materi {t} adalah ...',a:'mengidentifikasi pengertian dan ciri utama materi',d:['mengabaikan istilah penting dalam materi','menarik kesimpulan tanpa membaca informasi','menggunakan data yang tidak berkaitan']},
+      {q:'Ketika menemukan istilah {t}, langkah awal yang tepat ialah ...',a:'memahami definisi serta konteks penggunaannya',d:['langsung menerima semua klaim tanpa pemeriksaan','mengganti makna istilah dengan pendapat pribadi','mengambil kesimpulan hanya dari judul']},
+      {q:'Pernyataan yang menunjukkan pemahaman dasar tentang {t} adalah ...',a:'pernyataan yang sesuai dengan konsep dan ciri pokoknya',d:['pernyataan yang bertentangan dengan definisi','pernyataan tanpa hubungan dengan topik','pernyataan yang hanya berupa dugaan']}
+    ],
+    Sedang: [
+      {q:'Dalam sebuah tugas tentang {t}, peserta didik memperoleh beberapa informasi. Cara menerapkannya yang paling tepat adalah ...',a:'memilih informasi relevan lalu menghubungkannya dengan konsep',d:['memakai semua informasi meskipun tidak relevan','memilih jawaban berdasarkan panjang kalimat','mengabaikan bukti yang tidak sesuai dugaan awal']},
+      {q:'Sebuah contoh kasus berkaitan dengan {t}. Langkah penalaran yang paling baik ialah ...',a:'menganalisis fakta, menentukan konsep, lalu menyusun alasan',d:['menentukan jawaban sebelum memeriksa fakta','mengandalkan satu pendapat tanpa alasan','menyalin kesimpulan dari kasus yang berbeda']},
+      {q:'Untuk memeriksa apakah kesimpulan tentang {t} dapat dipercaya, peserta didik sebaiknya ...',a:'membandingkan kesimpulan dengan bukti dan konsep yang relevan',d:['mengutamakan dugaan yang paling populer','menghapus data yang tidak mendukung pendapat','menganggap korelasi selalu berarti sebab-akibat']}
+    ],
+    Sulit: [
+      {q:'Dua sumber memberikan penjelasan berbeda mengenai {t}. Sikap analitis yang paling tepat adalah ...',a:'menilai kredibilitas sumber, metode, bukti, dan konteksnya',d:['memilih sumber yang paling sesuai dengan keyakinan pribadi','menggabungkan kedua klaim tanpa menguji konsistensi','menolak keduanya tanpa memeriksa bukti']},
+      {q:'Dalam evaluasi mendalam tentang {t}, sebuah data tampak bertentangan dengan hipotesis awal. Tindakan terbaik ialah ...',a:'menguji ulang metode dan merevisi kesimpulan sesuai bukti',d:['mengubah data agar cocok dengan hipotesis','menyembunyikan data yang tidak mendukung','mempertahankan hipotesis tanpa pengujian']},
+      {q:'Sebuah solusi untuk persoalan {t} memiliki beberapa dampak. Penilaian paling kuat dilakukan dengan ...',a:'membandingkan alternatif memakai kriteria, bukti, dan dampak',d:['memilih solusi yang paling cepat tanpa pertimbangan','menilai hanya dari satu keuntungan jangka pendek','mengabaikan pihak yang terkena dampak']}
+    ]
+  };
+  const answerVariants = {
+    Mudah:['mengidentifikasi pengertian dan ciri utama materi','memahami definisi serta konteks penggunaannya','pernyataan yang sesuai dengan konsep dan ciri pokoknya'],
+    Sedang:['memilih informasi relevan lalu menghubungkannya dengan konsep','menganalisis fakta, menentukan konsep, lalu menyusun alasan','membandingkan kesimpulan dengan bukti dan konsep yang relevan'],
+    Sulit:['menilai kredibilitas sumber, metode, bukti, dan konteksnya','menguji ulang metode dan merevisi kesimpulan sesuai bukti','membandingkan alternatif memakai kriteria, bukti, dan dampak']
+  };
+  const distractors = {
+    Mudah:['mengabaikan istilah penting dalam materi','menarik kesimpulan tanpa membaca informasi','menggunakan data yang tidak berkaitan'],
+    Sedang:['memakai semua informasi meskipun tidak relevan','memilih jawaban berdasarkan panjang kalimat','mengabaikan bukti yang tidak sesuai dugaan awal'],
+    Sulit:['memilih sumber yang paling sesuai dengan keyakinan pribadi','menggabungkan klaim tanpa menguji konsistensi','menolak bukti yang bertentangan tanpa pemeriksaan']
+  };
+  const bank=[];
+  for(const grade of gradeList){
+    const level=grade<=9?'SMP':'SMA';
+    const subjectList=(catalog[level]||[]).map(x=>x.name);
+    for(const subject of subjectList){
+      const topics=topicFor(subject,grade);
+      for(const difficulty of ['Mudah','Sedang','Sulit']){
+        for(let n=0;n<30;n++){
+          const topic=topics[n%topics.length];
+          const pattern=scenarios[difficulty][n%3];
+          const prompt=pattern.q.replaceAll('{t}',topic);
+          const correct=pattern.a;
+          const wrong=(pattern.d||distractors[difficulty]).slice();
+          const opts=[correct,...wrong];
+          const answer=(n*7+grade+subject.length)%4;
+          const rotated=opts.slice();
+          // Deterministic permutation; keep answer index correct.
+          const ordered=[]; let wi=0;
+          for(let k=0;k<4;k++) ordered.push(k===answer?correct:wrong[wi++]);
+          bank.push({
+            id:`qv2-${grade}-${subjectList.indexOf(subject)+1}-${difficulty.toLowerCase()}-${String(n+1).padStart(2,'0')}`,
+            level, grade:String(grade), subject, topic, difficulty,
+            question:`[${topic}] ${prompt}`,
+            options:ordered, answer,
+            explanation:`Pembahasan: jawaban yang tepat adalah “${correct}”. Pada materi ${topic}, peserta didik perlu menggunakan konsep yang relevan, memperhatikan konteks, dan menyusun alasan berdasarkan informasi yang tersedia.`,
+            questionType: difficulty==='Mudah'?'Pemahaman':difficulty==='Sedang'?'Penerapan':'Analisis'
+          });
+        }
+      }
+    }
+  }
+  // Add once, without mutating previously saved custom questions.
+  const oldIds=new Set((typeof quizQuestions !== 'undefined' ? quizQuestions : []).map(q=>q.id).filter(Boolean));
+  const fresh=bank.filter(q=>!oldIds.has(q.id));
+  if (typeof quizQuestions !== 'undefined') quizQuestions.push(...fresh);
+  window.QV_QUESTION_BANK_8100_READY=true;
+  window.QV_QUESTION_BANK_8100_STATS={generated:fresh.length,total:bank.length,grades:gradeList.length,subjects:30,perGradeSubject:90,perDifficulty:30};
+  console.info('Quizverse Question Bank 2.0:',window.QV_QUESTION_BANK_8100_STATS);
+})();
+</script>
+<script>
+(function(){
+ const g=document.getElementById('roomGrade'), l=document.getElementById('roomLevel');
+ if(g&&l){g.addEventListener('change',()=>{l.value=Number(g.value)<=9?'SMP':'SMA';});}
+ const cl=document.getElementById('customQuestionLevel'), cg=document.getElementById('customQuestionGrade');
+ if(cl&&cg){cl.addEventListener('change',()=>{const min=cl.value==='SMA'?10:7;cg.value=String(min);cg.disabled=cl.value==='SD';});}
+})();
+</script>
+<script>
+/* QUIZVERSE MULTI-PAGE LEARNING ROUTER — installed after all curriculum scripts */
 (function(){
   const params = new URLSearchParams(location.search);
   const route = document.body.dataset.qvRoute || 'home';
@@ -20503,60 +20786,55 @@ runLocalTeamBattle=function(){const id=qvElement('teamBattleTeam')?.value,team=q
     openSubject: window.openCurriculumSubject,
     openChapter: window.openCurriculumChapter,
     openLesson: window.openCurriculumLesson,
-    backSubjects: window.backToSubjects,
-    backChapters: window.backToChapters,
-    backLessons: window.backToLessons,
     showPage: window.showPage
   };
   if(route==='home' && original.showPage){
-    window.showPage=function(pageId){ if(pageId==='materi'){ location.href='learning/index.html'; return; } return original.showPage(pageId); };
+    window.showPage=function(pageId){
+      if(pageId==='materi'){ location.href='learning/index.html'; return; }
+      return original.showPage(pageId);
+    };
+    return; // Keep the main dashboard open on initial load.
   }
-  const grade = params.get('grade') || '7';
-  const semester = params.get('semester') || '1';
-  const subject = params.get('subject') || '';
-  const chapterId = params.get('chapter') || '';
-  const lessonId = params.get('lesson') || '';
-  const root = route === 'home' ? './' : '../';
-  const learningHome = route === 'home' ? 'learning/index.html' : 'index.html';
-  const subjectUrl = (s=subject) => `subject.html?grade=${encodeURIComponent(grade)}&semester=${encodeURIComponent(semester)}&subject=${encodeURIComponent(s)}`;
-  const chapterUrl = (id, s=subject) => `chapter.html?grade=${encodeURIComponent(grade)}&semester=${encodeURIComponent(semester)}&subject=${encodeURIComponent(s)}&chapter=${encodeURIComponent(id)}`;
-  const readerUrl = (id, s=subject, c=chapterId) => `reader.html?grade=${encodeURIComponent(grade)}&semester=${encodeURIComponent(semester)}&subject=${encodeURIComponent(s)}&chapter=${encodeURIComponent(c)}&lesson=${encodeURIComponent(id)}`;
-  function go(url){ location.href=url; }
-  window.openCurriculumSubject = function(name){
-    const g=document.getElementById('materialLevel')?.value || grade;
-    const sem=document.getElementById('materialSemester')?.value || semester;
+  const grade=params.get('grade')||'7', semester=params.get('semester')||'1';
+  const subject=params.get('subject')||'', chapterId=params.get('chapter')||'', lessonId=params.get('lesson')||'';
+  const subjectUrl=(s=subject)=>`subject.html?grade=${encodeURIComponent(grade)}&semester=${encodeURIComponent(semester)}&subject=${encodeURIComponent(s)}`;
+  const chapterUrl=(id,s=subject)=>`chapter.html?grade=${encodeURIComponent(grade)}&semester=${encodeURIComponent(semester)}&subject=${encodeURIComponent(s)}&chapter=${encodeURIComponent(id)}`;
+  const readerUrl=(id,s=subject,c=chapterId)=>`reader.html?grade=${encodeURIComponent(grade)}&semester=${encodeURIComponent(semester)}&subject=${encodeURIComponent(s)}&chapter=${encodeURIComponent(c)}&lesson=${encodeURIComponent(id)}`;
+  const go=url=>{location.href=url;};
+  window.openCurriculumSubject=function(name){
+    const g=document.getElementById('materialLevel')?.value||grade;
+    const sem=document.getElementById('materialSemester')?.value||semester;
     go(`subject.html?grade=${encodeURIComponent(g)}&semester=${encodeURIComponent(sem)}&subject=${encodeURIComponent(name)}`);
   };
-  window.openCurriculumChapter = function(id){ go(chapterUrl(id)); };
-  window.openCurriculumLesson = function(id){ go(readerUrl(id)); };
-  window.backToSubjects = function(){ go('index.html'); };
-  window.backToChapters = function(){ go(subjectUrl()); };
-  window.backToLessons = function(){ go(chapterUrl(chapterId)); };
+  window.openCurriculumChapter=id=>go(chapterUrl(id));
+  window.openCurriculumLesson=id=>go(readerUrl(id));
+  window.backToSubjects=()=>go('index.html');
+  window.backToChapters=()=>go(subjectUrl());
+  window.backToLessons=()=>go(chapterUrl(chapterId));
   function restoreFilters(){
-    const g=document.getElementById('materialLevel'); if(g) g.value=grade;
-    const s=document.getElementById('materialSemester'); if(s) s.value=semester;
+    const g=document.getElementById('materialLevel');if(g)g.value=grade;
+    const s=document.getElementById('materialSemester');if(s)s.value=semester;
   }
   function startRoute(){
-    if(typeof window.showPage==='function') window.showPage('materi');
+    if(typeof window.showPage==='function')window.showPage('materi');
     restoreFilters();
-    if(route==='home' || route==='learningHome'){
-      if(original.renderCurriculum) original.renderCurriculum();
+    if(route==='learningHome'){
+      if(typeof window.renderCurriculum==='function')window.renderCurriculum();
       return;
     }
     if(route==='subject'){
-      if(original.openSubject) original.openSubject(subject);
-    } else if(route==='chapter'){
-      if(original.openSubject) original.openSubject(subject);
-      if(original.openChapter) original.openChapter(chapterId);
-    } else if(route==='reader'){
-      if(original.openSubject) original.openSubject(subject);
-      if(original.openChapter) original.openChapter(chapterId);
-      if(original.openLesson) original.openLesson(lessonId);
+      if(original.openSubject)original.openSubject(subject);
+    }else if(route==='chapter'){
+      if(original.openSubject)original.openSubject(subject);
+      if(original.openChapter)original.openChapter(chapterId);
+    }else if(route==='reader'){
+      if(original.openSubject)original.openSubject(subject);
+      if(original.openChapter)original.openChapter(chapterId);
+      if(original.openLesson)original.openLesson(lessonId);
     }
     window.scrollTo(0,0);
   }
-  // Wait until the existing Quizverse initialization has finished.
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>setTimeout(startRoute,0));
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(startRoute,0));
   else setTimeout(startRoute,0);
 })();
 </script>
