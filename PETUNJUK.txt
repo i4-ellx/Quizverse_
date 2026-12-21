@@ -1,0 +1,20 @@
+QUIZVERSE — PAKET KURIKULUM SMP & SMA DIPERLUAS
+
+1. Backup repository GitHub Pages yang sedang digunakan.
+2. Ekstrak ZIP ini.
+3. Upload index.html dari folder hasil ekstrak ke root repository (menggantikan index.html lama).
+4. Commit changes dan tunggu GitHub Pages selesai deploy.
+5. Buka kembali Quizverse dan masuk ke Materi.
+
+Pembaruan:
+- Kelas 7–9 SMP dan kelas 10–12 SMA.
+- 50 bab unik untuk setiap mata pelajaran di setiap kelas.
+- 5 subbab pada setiap bab.
+- Total katalog: 4.500 bab dan 22.500 subbab untuk seluruh kelas 7–12.
+- 1.800 bab SMP dan 2.700 bab SMA.
+- Semester tetap tidak ditampilkan sebagai filter.
+- ID progres materi lama tidak diubah; bab/subbab baru menggunakan ID tersendiri.
+- Materi tambahan memiliki judul spesifik sesuai mata pelajaran, bukan sekadar mengulang judul bab lama.
+
+Catatan:
+Judul dan struktur materi diperluas. Penjelasan memakai kerangka belajar Quizverse dan masih perlu ditinjau/diperdalam agar menjadi bahan ajar final sesuai kurikulum sekolah.
